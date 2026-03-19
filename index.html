@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Generate an optimized daily study schedule automatically based on your exam date.">
+    <title>Smart 3D Study Planner</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            400: '#2dd4bf',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-[#0b1120] text-slate-100 min-h-screen flex flex-col items-center py-12 px-4 relative overflow-x-hidden font-sans">
+    
+    <!-- 3D Decorative Floating Elements -->
+    <div class="fixed top-[15%] left-[5%] w-40 h-40 bg-gradient-to-br from-brand-400 to-indigo-600 rounded-[3rem] floating-shape opacity-40 blur-[2px]" style="animation-delay: 0s;"></div>
+    <div class="fixed top-[60%] right-[5%] w-56 h-56 bg-gradient-to-tr from-purple-500 to-pink-500 rounded-full floating-shape opacity-30 blur-[3px]" style="animation-delay: -2s;"></div>
+    <div class="fixed bottom-[-10%] left-[20%] w-72 h-72 bg-gradient-to-br from-blue-600 to-teal-500 rounded-[2rem] floating-shape opacity-20 blur-[5px] rotate-45" style="animation-delay: -4s;"></div>
+
+    <div class="z-10 w-full max-w-4xl mx-auto flex flex-col items-center">
+        <!-- Header -->
+        <header class="text-center mb-16 spatial-container" data-tilt data-tilt-max="5" data-tilt-speed="400">
+            <h1 class="text-5xl md:text-7xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-teal-400 via-brand-500 to-indigo-500 mb-6 drop-shadow-[0_10px_10px_rgba(0,0,0,0.8)] leading-tight" style="transform: translateZ(40px)">Smart Study Planner</h1>
+            <p class="text-slate-300 text-lg md:text-xl font-light tracking-wide drop-shadow-lg" style="transform: translateZ(20px)">Automated syllabus distribution in a spatial layout.</p>
+        </header>
+
+        <!-- Main Form Card -->
+        <div class="glass-3d-panel w-full p-8 md:p-12 rounded-[2.5rem] mb-20 relative w-full" data-tilt data-tilt-max="2" data-tilt-speed="400" data-tilt-glare="true" data-tilt-max-glare="0.05">
+            <form id="planner-form" class="space-y-8 relative z-10 w-full" style="transform: translateZ(30px);">
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="space-y-3">
+                        <label for="subject" class="block text-sm font-bold tracking-widest text-brand-400 uppercase drop-shadow-sm">Subject Name</label>
+                        <input type="text" id="subject" name="subject" required placeholder="e.g., Computer Science" class="spatial-input w-full bg-[#111827]/80 rounded-2xl px-5 py-4 text-slate-100 placeholder-slate-600 focus:outline-none transition-all text-lg font-medium">
+                    </div>
+                    <div class="space-y-3">
+                        <label for="exam-date" class="block text-sm font-bold tracking-widest text-brand-400 uppercase drop-shadow-sm">Exam Date</label>
+                        <input type="date" id="exam-date" name="exam-date" required class="spatial-input w-full bg-[#111827]/80 rounded-2xl px-5 py-4 text-slate-100 focus:outline-none transition-all text-lg font-medium cursor-pointer">
+                    </div>
+                </div>
+                
+                <!-- New Syllabus Input -->
+                <div class="space-y-3">
+                    <label for="syllabus" class="block text-sm font-bold tracking-widest text-brand-400 uppercase drop-shadow-sm">Syllabus / Topics to Cover</label>
+                    <textarea id="syllabus" name="syllabus" rows="3" required placeholder="Enter topics separated by commas (e.g., Data Structures, Algorithms, Networks, Databases)" class="spatial-input w-full bg-[#111827]/80 rounded-2xl px-5 py-4 text-slate-100 placeholder-slate-600 focus:outline-none transition-all text-lg font-medium resize-y"></textarea>
+                </div>
+
+                <div class="pt-6 flex justify-center">
+                    <button type="submit" class="spatial-button bg-gradient-to-r from-brand-500 to-brand-600 outline-none text-white font-black text-xl md:text-2xl py-5 px-10 md:px-14 rounded-2xl flex items-center gap-4 w-full md:w-auto justify-center">
+                        <span style="transform: translateZ(10px)">Generate 3D Schedule</span>
+                        <svg class="w-7 h-7" style="transform: translateZ(10px)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Schedule Results container -->
+        <div id="results-container" class="hidden opacity-0 transition-all duration-700 w-full mb-20">
+            <div class="flex flex-col md:flex-row items-start md:items-end justify-between mb-12 px-2">
+                <h2 class="text-4xl md:text-5xl font-black text-white drop-shadow-[0_4px_4px_rgba(0,0,0,0.8)]" id="schedule-title">Execution Plan</h2>
+                <div class="mt-4 md:mt-0 text-sm md:text-base font-black tracking-widest uppercase text-brand-300 bg-brand-900/40 px-6 py-3 rounded-full border-t border-brand-500/30 shadow-[inset_0_2px_10px_rgba(0,0,0,0.5)]" id="days-remaining"></div>
+            </div>
+            
+            <div id="schedule-list" class="grid grid-cols-1 md:grid-cols-2 gap-8 relative">
+                <!-- 3D Schedule cards inserted dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Vanilla Tilt for 3D interactions -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.8.0/vanilla-tilt.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

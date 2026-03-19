@@ -18,6 +18,7 @@ Smart Study Planner is a productivity-focused application built during the *Buil
 Students often struggle with:
 
 * Managing multiple subjects and deadlines
+
 * Prioritizing tasks effectively
 * Maintaining consistent productivity
 
@@ -69,9 +70,12 @@ cd smart-study-planner
 
 ## 📸 Screenshots
 
-*(Add screenshots here for better presentation)*
+<img width="1407" height="812" alt="Screenshot 2026-03-19 at 8 31 23 PM" src="https://github.com/user-attachments/assets/656cb6d4-0b32-4fb4-a07c-41e389986ed3" />
+<img width="450" height="634" alt="Screenshot 2026-03-19 at 8 33 24 PM" src="https://github.com/user-attachments/assets/1b4f49c8-4475-443d-8971-477d9bcfce07" />
+<img width="449" height="771" alt="Screenshot 2026-03-19 at 8 33 38 PM" src="https://github.com/user-attachments/assets/bc6811b8-1853-4814-a851-7a60938899cb" />
 
 ---
+
 
 ## 📚 Learning Outcomes
 

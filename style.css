@@ -1,135 +1,234 @@
-/* Modern 3D Spatial Styles for Smart Study Planner */
+/* Holographic Nexus - Cyberpunk Styles */
 
 body {
     -webkit-font-smoothing: antialiased;
-    background: radial-gradient(circle at top, #111827 0%, #020617 80%, #000000 100%);
+    background: #020614; /* Deep, dark space blue/black */
+    overflow-x: hidden;
 }
 
-.spatial-container {
-    perspective: 1200px;
+/* CRT Scanlines Overlay */
+.scanlines {
+    background: linear-gradient(
+        to bottom,
+        rgba(255,255,255,0),
+        rgba(255,255,255,0) 50%,
+        rgba(0,0,0,0.2) 50%,
+        rgba(0,0,0,0.2)
+    );
+    background-size: 100% 4px;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    z-index: 9999;
+    pointer-events: none; /* Let clicks pass through */
+    opacity: 0.15;
 }
 
-/* Floating BG Elements */
-.floating-shape {
-    animation: float 8s ease-in-out infinite alternate;
-    transform-style: preserve-3d;
-    box-shadow: 0 30px 60px rgba(0,0,0,0.8);
+/* Subtle screen flicker */
+@keyframes flicker {
+    0% { opacity: 0.98; }
+    5% { opacity: 0.85; }
+    10% { opacity: 0.98; }
+    50% { opacity: 0.99; }
+    55% { opacity: 0.90; }
+    60% { opacity: 0.99; }
+    100% { opacity: 1; }
+}
+.flicker-effect {
+    animation: flicker 10s infinite;
 }
 
-@keyframes float {
-    0% { transform: translateY(0px) rotate(0deg) translateZ(0); }
-    100% { transform: translateY(-40px) rotate(15deg) translateZ(80px); }
-}
-
-/* Form Panel */
-.glass-3d-panel {
-    background: rgba(15, 23, 42, 0.4);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border-top: 1px solid rgba(255, 255, 255, 0.2);
-    border-left: 1px solid rgba(255, 255, 255, 0.1);
+/* Holographic Panel */
+.holo-panel {
+    background: rgba(4, 25, 40, 0.4);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(0, 255, 255, 0.2);
     box-shadow: 
-        0 40px 80px -20px rgba(0, 0, 0, 0.9), 
-        inset 0 1px 20px rgba(255, 255, 255, 0.05);
-    transform-style: preserve-3d;
+        0 0 20px rgba(0, 255, 255, 0.1),
+        inset 0 0 20px rgba(0, 255, 255, 0.05);
+    background-image: 
+        linear-gradient(rgba(0, 255, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 255, 0.05) 1px, transparent 1px);
+    background-size: 30px 30px;
 }
 
-/* 3D Inputs */
-.spatial-input {
+/* Neon Inputs */
+.holo-input {
+    background: rgba(0,0,0,0.6);
+    border: 1px solid rgba(0, 255, 255, 0.3);
+    color: #0ff;
+    transition: all 0.3s ease;
+    text-shadow: 0 0 5px rgba(0,255,255,0.5);
+}
+
+.holo-input:focus {
+    outline: none;
+    border-color: rgba(0,255,255,0.8);
     box-shadow: 
-        inset 0 4px 10px rgba(0, 0, 0, 0.8),
-        0 2px 0 rgba(255,255,255,0.05);
-    border: 1px solid rgba(0,0,0,0.5);
-    border-bottom: 1px solid rgba(255,255,255,0.1);
+        0 0 15px rgba(0,255,255,0.3),
+        inset 0 0 10px rgba(0,255,255,0.2);
+    background: rgba(0,20,30,0.8);
 }
 
-.spatial-input:focus {
-    box-shadow: 
-        inset 0 2px 5px rgba(0, 0, 0, 0.6), 
-        0 0 20px rgba(20, 184, 166, 0.3),
-        0 0 0 2px rgba(20, 184, 166, 0.5);
-    border-color: transparent;
+.holo-input::placeholder {
+    color: rgba(0,255,255,0.4);
+    text-shadow: none;
 }
 
-/* 3D Button (Neumorphic Push) */
-.spatial-button {
-    transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 
-        0 12px 0 0 #0f766e, 
-        0 24px 30px rgba(0,0,0,0.6); 
-    border-top: 1px solid rgba(255,255,255,0.4);
-    transform: translateY(0);
-    transform-style: preserve-3d;
+/* Glitch Button */
+.holo-button {
+    position: relative;
+    background: transparent;
+    border: 2px solid #0ff;
+    color: #0ff;
+    text-transform: uppercase;
+    text-shadow: 0 0 8px #0ff;
+    box-shadow: 0 0 10px rgba(0, 255, 255, 0.2), inset 0 0 10px rgba(0, 255, 255, 0.2);
+    overflow: hidden;
+    transition: all 0.2s ease;
 }
 
-.spatial-button:active {
-    box-shadow: 
-        0 2px 0 0 #0f766e, 
-        0 4px 10px rgba(0,0,0,0.5);
-    transform: translateY(10px);
+.holo-button:hover {
+    background: rgba(0, 255, 255, 0.1);
+    box-shadow: 0 0 30px rgba(0, 255, 255, 0.5), inset 0 0 20px rgba(0, 255, 255, 0.4);
 }
 
-/* Schedule Card */
-.schedule-card-3d {
-    transform-style: preserve-3d;
-    background: linear-gradient(135deg, rgba(30,41,59,0.9) 0%, rgba(15,23,42,0.95) 100%);
-    border-top: 1px solid rgba(255,255,255,0.15);
-    border-left: 1px solid rgba(255,255,255,0.05);
-    border-right: 1px solid rgba(0,0,0,0.6);
-    border-bottom: 1px solid rgba(0,0,0,0.8);
-    box-shadow: 
-        0 25px 40px rgba(0,0,0,0.7),
-        inset 0 2px 10px rgba(255,255,255,0.05);
-    opacity: 0;
-    animation: popIn 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+.holo-button:active {
+    transform: translateY(2px);
+    box-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
 }
 
-@keyframes popIn {
-    0% {
-        opacity: 0;
-        transform: translateY(50px) scale(0.8) rotateX(-15deg);
-    }
-    100% {
-        opacity: 1;
-        transform: translateY(0) scale(1) rotateX(0);
-    }
+/* Focus Mode Overlay */
+#focus-overlay {
+    background: radial-gradient(circle at center, #0a192f 0%, #020614 100%);
+    z-index: 9000;
 }
 
-/* Date input styling */
-::-webkit-calendar-picker-indicator {
-    filter: invert(1);
-    cursor: pointer;
+/* Breathing Zen Ring for Timer */
+.breathing-ring {
+    position: relative;
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+}
+
+.breathing-ring::before, .breathing-ring::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    border: 2px solid #0ff;
+    box-shadow: 0 0 20px #0ff, inset 0 0 20px #0ff;
     opacity: 0.5;
-    transition: 0.2s;
 }
 
-::-webkit-calendar-picker-indicator:hover {
+@keyframes zenBreathe {
+    0%, 100% {
+        width: 250px;
+        height: 250px;
+        opacity: 0.3;
+        border-width: 2px;
+    }
+    50% {
+        width: 350px;
+        height: 350px;
+        opacity: 0.8;
+        border-width: 6px;
+        box-shadow: 0 0 40px #0ff, inset 0 0 40px #0ff;
+    }
+}
+
+.zen-active::before {
+    animation: zenBreathe 10s ease-in-out infinite;
+}
+
+.zen-active::after {
+    animation: zenBreathe 10s ease-in-out infinite;
+    animation-delay: -5s;
+    border-color: #f0f;
+    box-shadow: 0 0 20px #f0f, inset 0 0 20px #f0f;
+}
+
+/* Timeline Nodes */
+.timeline-node {
+    position: relative;
+    padding-left: 2.5rem;
+    border-left: 2px solid rgba(0, 255, 255, 0.3);
+    margin-bottom: 3rem;
+    opacity: 0;
+    transform: translateX(-50px);
+    transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.timeline-node.visible {
     opacity: 1;
-    transform: scale(1.1);
+    transform: translateX(0);
 }
 
-/* Fix for vanilla-tilt glare */
-.js-tilt-glare {
-    border-radius: 2.5rem;
-}
-.schedule-card-3d .js-tilt-glare {
-    border-radius: 1.5rem;
+/* Hover glowing dot on timeline */
+.timeline-dot {
+    position: absolute;
+    left: -9px;
+    top: 0;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #020614;
+    border: 3px solid #0ff;
+    box-shadow: 0 0 10px #0ff;
+    transition: all 0.3s ease;
 }
 
-/* Scrollbar styling */
+.timeline-node:hover .timeline-dot {
+    background: #0ff;
+    box-shadow: 0 0 20px #0ff, 0 0 40px #0ff;
+    transform: scale(1.3);
+}
+
+.timeline-card {
+    background: rgba(4, 25, 40, 0.7);
+    border: 1px solid rgba(0, 255, 255, 0.2);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+    transition: all 0.3s ease;
+}
+
+.timeline-card:hover {
+    border-color: rgba(0,255,255,0.6);
+    box-shadow: 0 0 20px rgba(0,255,255,0.15);
+}
+
+/* Utilities */
+.neon-text-cyan {
+    color: #0ff;
+    text-shadow: 0 0 5px rgba(0,255,255,0.8), 0 0 15px rgba(0,255,255,0.5);
+}
+.neon-text-pink {
+    color: #f0f;
+    text-shadow: 0 0 5px rgba(255,0,255,0.8), 0 0 15px rgba(255,0,255,0.5);
+}
+
+::-webkit-calendar-picker-indicator {
+    filter: invert(1) hue-rotate(180deg) brightness(2);
+    cursor: pointer;
+}
+
 ::-webkit-scrollbar {
-    width: 10px;
+    width: 8px;
 }
-
 ::-webkit-scrollbar-track {
-    background: #020617;
+    background: #020614;
+    border-left: 1px solid rgba(0,255,255,0.1);
 }
-
 ::-webkit-scrollbar-thumb {
-    background: #1e293b;
-    border-radius: 5px;
+    background: rgba(0,255,255,0.3);
 }
-
 ::-webkit-scrollbar-thumb:hover {
-    background: #334155;
+    background: #0ff;
+    box-shadow: 0 0 10px #0ff;
 }

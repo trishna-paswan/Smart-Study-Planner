@@ -4,25 +4,70 @@ document.addEventListener('DOMContentLoaded', () => {
     const subjectInput = document.getElementById('subject');
     const syllabusInput = document.getElementById('syllabus');
     const resultsContainer = document.getElementById('results-container');
-    const scheduleList = document.getElementById('schedule-list');
+    const scheduleTimeline = document.getElementById('schedule-timeline');
     const scheduleTitle = document.getElementById('schedule-title');
     const daysRemainingBadge = document.getElementById('days-remaining');
+    
+    // Focus Mode Elements
+    const focusOverlay = document.getElementById('focus-overlay');
+    const exitFocusBtn = document.getElementById('exit-focus-btn');
+    const timerDisplay = document.getElementById('timer-display');
+    const focusTaskTitle = document.getElementById('focus-task-title');
+    const breathingAnim = document.getElementById('breathing-anim');
+    const breathInstruction = document.getElementById('breath-instruction');
+    
+    let focusTimerInterval;
+    let audioCtx;
 
-    // Set minimum date to today (local timezone)
+    // --- Audio Engine ---
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+    }
+
+    function playBeep(freq = 800, type = 'sine', duration = 0.1, vol = 0.1) {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        // Quick sweep down
+        osc.frequency.exponentialRampToValueAtTime(freq / 2, audioCtx.currentTime + duration);
+        
+        gainNode.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+        
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function playSuccessChime() {
+        if (!audioCtx) return;
+        playBeep(440, 'triangle', 0.2, 0.1);
+        setTimeout(() => playBeep(554, 'triangle', 0.2, 0.1), 100);
+        setTimeout(() => playBeep(659, 'triangle', 0.4, 0.15), 200);
+    }
+
+    // --- Initialization ---
     const tzOffset = (new Date()).getTimezoneOffset() * 60000;
     const today = (new Date(Date.now() - tzOffset)).toISOString().split('T')[0];
     examDateInput.setAttribute('min', today);
 
-    // Initialise tilt for static UI elements safely
-    try {
-        VanillaTilt.init(document.querySelectorAll("[data-tilt]"));
-    } catch (e) {
-        console.warn("VanillaTilt not loaded or failed to initialize", e);
-    }
+    // Attach interaction sounds to inputs to feel like a terminal
+    document.querySelectorAll('.holo-input').forEach(input => {
+        input.addEventListener('focus', () => { initAudio(); playBeep(1200, 'sine', 0.05, 0.05); });
+    });
 
-    // Handling form submission (pressing Enter will automatically trigger this)
+    // --- Form Submit ---
     form.addEventListener('submit', (e) => {
         e.preventDefault();
+        initAudio();
+        playBeep(300, 'square', 0.3, 0.1); // Process sound
         
         const subject = subjectInput.value.trim();
         const syllabusText = syllabusInput.value.trim();
@@ -30,13 +75,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const examDate = new Date(examDateStr);
         const currentDate = new Date();
         
-        // Split syllabus by comma or newline and filter empties
         let topics = [];
         if (syllabusText) {
             topics = syllabusText.split(/[\n,]+/).map(t => t.trim()).filter(t => t.length > 0);
         }
 
-        // Reset times for accurate day calculation
         currentDate.setHours(0, 0, 0, 0);
         examDate.setHours(0, 0, 0, 0);
 
@@ -44,159 +87,185 @@ document.addEventListener('DOMContentLoaded', () => {
         const daysRemaining = Math.max(0, Math.ceil(timeDiff / (1000 * 3600 * 24)));
 
         if (timeDiff < 0) {
-            alert("Please select a valid future date.");
+            alert("Temporal anomaly detected. Please select a valid future date.");
             return;
         }
 
-        generateSchedule(subject, topics, daysRemaining, examDate);
+        setTimeout(() => {
+            playSuccessChime();
+            generateSchedule(subject, topics, daysRemaining);
+        }, 500); // Artificial delay for dramatic effect
     });
 
-    function generateSchedule(subject, topics, daysTotal, examDate) {
-        // Clear previous results
-        scheduleList.innerHTML = '';
+    // --- Schedule Generation ---
+    function generateSchedule(subject, topics, daysTotal) {
+        scheduleTimeline.innerHTML = '<div class="absolute left-4 top-0 bottom-0 w-0.5 bg-gradient-to-b from-cyan-400 via-blue-600 to-transparent opacity-50 shadow-[0_0_10px_#0ff]"></div>';
         
-        scheduleTitle.textContent = `${subject} Mastery Path`;
-        
-        let headerText = daysTotal === 0 ? "Exam is today!" : (daysTotal === 1 ? "1 day remaining" : `${daysTotal} days remaining`);
-        daysRemainingBadge.textContent = headerText;
+        scheduleTitle.textContent = subject + " :: Execution Path";
+        daysRemainingBadge.textContent = daysTotal === 0 ? "T-0: EXAM DAY" : `T-MINUS ${daysTotal} DAYS`;
 
         resultsContainer.classList.remove('hidden');
-        // Trigger reflow to restart transition
         void resultsContainer.offsetWidth;
         resultsContainer.classList.add('opacity-100');
+        resultsContainer.classList.remove('opacity-0');
 
         const schedule = buildPlan(subject, topics, daysTotal);
 
         schedule.forEach((item, index) => {
-            const delay = index * 0.1; // Staggered animation
-            
-            const card = document.createElement('div');
-            
-            // Adding tilt data attributes for dynamic elements
-            card.setAttribute('data-tilt', '');
-            card.setAttribute('data-tilt-max', '6');
-            card.setAttribute('data-tilt-speed', '400');
-            card.setAttribute('data-tilt-perspective', '1000');
-            card.setAttribute('data-tilt-glare', 'true');
-            card.setAttribute('data-tilt-max-glare', '0.1');
+            const delay = index * 0.15;
+            const node = document.createElement('div');
+            node.className = `timeline-node pl-8 md:pl-12`;
+            node.style.transitionDelay = `${delay}s`;
 
-            card.className = `schedule-card-3d rounded-[2rem] p-8 flex flex-col justify-between group`;
-            card.style.animationDelay = `${delay}s`;
-
-            let dotColorClass = "text-teal-400";
-            let badgeClass = "bg-teal-500/10 text-teal-400 border-teal-500/30";
+            let dotColor = item.phase === 'Mock / Review' ? 'border-pink-500 shadow-pink-500 text-pink-400' : 'border-cyan-400 shadow-cyan-400 text-cyan-400';
             
-            if (item.phase === "Practice") {
-                dotColorClass = "text-indigo-400";
-                badgeClass = "bg-indigo-500/10 text-indigo-400 border-indigo-500/30";
-            } else if (item.phase === "Revision") {
-                dotColorClass = "text-purple-400";
-                badgeClass = "bg-purple-500/10 text-purple-400 border-purple-500/30";
-            }
-
-            // Generate Topics List HTML using translateZ for the 3D popping effect
-            let topicsHtml = "";
+            let topicsListHtml = "";
             if (item.topics && item.topics.length > 0) {
-                const lis = item.topics.map(t => `<li class="flex items-center gap-3"><div class="w-1.5 h-1.5 rounded-full bg-slate-400 shadow-[0_0_5px_rgba(255,255,255,0.5)]"></div><span class="text-slate-200 font-medium">${t}</span></li>`).join('');
-                topicsHtml = `<div class="mt-6 pt-5 border-t border-slate-700/50" style="transform: translateZ(25px);">
-                                <span class="text-xs font-black text-slate-500 uppercase tracking-widest mb-3 block drop-shadow-sm">Focus Topics:</span>
-                                <ul class="space-y-2">${lis}</ul>
-                              </div>`;
+                const lis = item.topics.map(t => `<li class="flex items-center gap-2"><div class="w-1 h-1 bg-cyan-500"></div><span class="text-sm border-b border-cyan-800/50">${t}</span></li>`).join('');
+                topicsListHtml = `<div class="mt-4 pt-3 border-t border-cyan-900/50">
+                                    <span class="text-[10px] font-black uppercase tracking-widest text-cyan-600 mb-2 block">Payload Data:</span>
+                                    <ul class="space-y-1 text-cyan-100/80">${lis}</ul>
+                                  </div>`;
             }
 
-            card.innerHTML = `
-                <div class="relative z-10 h-full flex flex-col" style="transform: translateZ(35px);">
-                    <div class="flex justify-between items-start mb-5">
-                        <h3 class="text-2xl font-black text-white tracking-tight drop-shadow-md">${item.dayLabel}</h3>
-                        <span class="text-xs font-black px-4 py-1.5 rounded-full border ${badgeClass} uppercase tracking-widest shadow-inner">${item.phase}</span>
+            node.innerHTML = `
+                <!-- Glowing Node Dot -->
+                <div class="absolute left-[-9px] top-6 w-4 h-4 rounded-full bg-cyber-dark border-2 ${dotColor} shadow-[0_0_10px_currentColor] transition-all hover:scale-150 hover:bg-current cursor-pointer" title="Access Node"></div>
+                
+                <div class="timeline-card rounded-md p-6">
+                    <div class="flex justify-between items-start mb-3">
+                        <h3 class="text-xl font-bold tracking-widest uppercase ${item.phase === 'Mock / Review' ? 'neon-text-pink' : 'neon-text-cyan'}">${item.dayLabel}</h3>
+                        <span class="text-[10px] uppercase font-bold border border-current px-2 py-1 rounded text-cyan-500 opacity-80">${item.phase}</span>
                     </div>
-                    <h4 class="text-xl font-bold ${dotColorClass} mb-3 drop-shadow-sm" style="transform: translateZ(20px);">${item.title}</h4>
-                    <p class="text-[15px] text-slate-300 leading-relaxed font-light flex-grow" style="transform: translateZ(10px);">${item.description}</p>
-                    ${topicsHtml}
+                    <h4 class="text-md font-bold text-white mb-2 tracking-wide">${item.title}</h4>
+                    <p class="text-sm text-cyan-200/70 leading-relaxed">${item.description}</p>
+                    ${topicsListHtml}
+                    
+                    <div class="mt-5 text-right">
+                        <button class="focus-btn text-xs font-bold uppercase tracking-widest text-cyber-dark bg-cyan-400 hover:bg-white hover:shadow-[0_0_15px_#0ff] transition-all px-4 py-2 rounded-sm" data-day="${item.dayLabel}">
+                            Initiate Focus
+                        </button>
+                    </div>
                 </div>
             `;
-            scheduleList.appendChild(card);
+            
+            scheduleTimeline.appendChild(node);
+            
+            // Trigger animation
+            setTimeout(() => {
+                node.classList.add('visible');
+            }, 50);
         });
 
-        // Initialize tilt for the new dynamically added cards safely
-        try {
-            VanillaTilt.init(scheduleList.querySelectorAll("[data-tilt]"));
-        } catch (e) {
-            console.warn("VanillaTilt not loaded for dynamic cards");
-        }
+        // Attach listeners to new Focus Buttons
+        document.querySelectorAll('.focus-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const day = e.target.getAttribute('data-day');
+                startFocusMode(day);
+            });
+        });
 
-        // Smooth scroll to results
         setTimeout(() => {
-            const formRect = form.getBoundingClientRect();
             window.scrollTo({
-                top: window.scrollY + formRect.bottom - 20,
+                top: resultsContainer.offsetTop - 50,
                 behavior: 'smooth'
             });
-        }, 150);
+        }, 300);
     }
 
-    // Algorithm to evenly distribute an array of topics across a given number of days
+    // --- Focus Mode Logic ---
+    function startFocusMode(dayLabel) {
+        initAudio();
+        playBeep(200, 'sine', 0.5, 0.2); // deep engage sound
+        
+        focusTaskTitle.textContent = `${dayLabel} : Active Link`;
+        timerDisplay.textContent = "25:00";
+        focusOverlay.classList.remove('hidden');
+        
+        // fade in
+        setTimeout(() => {
+            focusOverlay.classList.replace('opacity-0', 'opacity-100');
+            breathingAnim.classList.add('zen-active');
+        }, 50);
+
+        let secondsRemaining = 25 * 60;
+        
+        clearInterval(focusTimerInterval);
+        focusTimerInterval = setInterval(() => {
+            secondsRemaining--;
+            if (secondsRemaining <= 0) {
+                clearInterval(focusTimerInterval);
+                playSuccessChime();
+                timerDisplay.textContent = "00:00";
+                breathInstruction.textContent = "Session Complete. Return to Nexus.";
+                return;
+            }
+            const m = Math.floor(secondsRemaining / 60).toString().padStart(2, '0');
+            const s = (secondsRemaining % 60).toString().padStart(2, '0');
+            timerDisplay.textContent = `${m}:${s}`;
+        }, 1000);
+    }
+
+    exitFocusBtn.addEventListener('click', () => {
+        clearInterval(focusTimerInterval);
+        breathingAnim.classList.remove('zen-active');
+        focusOverlay.classList.replace('opacity-100', 'opacity-0');
+        playBeep(800, 'sine', 0.1, 0.1);
+        setTimeout(() => {
+            focusOverlay.classList.add('hidden');
+        }, 1000);
+    });
+
+    // --- Algorithm Helpers ---
     function distributeTopics(topics, numDays) {
         if (!topics || topics.length === 0) return Array(numDays).fill([]);
         if (numDays <= 0) return [];
-        
         const result = Array.from({length: numDays}, () => []);
-        topics.forEach((topic, i) => {
-            result[i % numDays].push(topic);
-        });
+        topics.forEach((topic, i) => { result[i % numDays].push(topic); });
         return result;
     }
 
-    // Build the actual plan logic
     function buildPlan(subject, topics, daysTotal) {
         const plan = [];
-        
         if (daysTotal === 0) {
             plan.push({
-                dayLabel: "Exam Day",
-                phase: "Revision",
-                title: "Showtime 😎",
-                description: "You've prepared for this. Do a quick high-level review of your notes. Stay calm, and trust your preparation.",
+                dayLabel: "T-0 / EXAM",
+                phase: "Mock / Review",
+                title: "FINAL DIRECTIVE",
+                description: "All systems go. Execute acquired knowledge protocols.",
                 topics: []
             });
             return plan;
         }
 
-        const coreRatio = 0.5;
-        const practiceRatio = 0.3;
-        
-        let coreDays = Math.max(1, Math.floor(daysTotal * coreRatio));
-        let practiceDays = Math.max(1, Math.floor(daysTotal * practiceRatio));
+        const coreDays = Math.max(1, Math.floor(daysTotal * 0.5));
+        const practiceDays = Math.max(1, Math.floor(daysTotal * 0.3));
         let revisionDays = daysTotal - coreDays - practiceDays;
         
         if (revisionDays <= 0 && daysTotal >= 3) {
             revisionDays = 1;
-            practiceDays = Math.max(1, practiceDays - 1);
         }
 
-        const coreTopicsDistribution = distributeTopics(topics, coreDays);
-        const practiceTopicsDistribution = distributeTopics(topics, practiceDays);
+        const coreTopics = distributeTopics(topics, coreDays);
+        const practiceTopics = distributeTopics(topics, practiceDays);
 
-        // Very short timelines (1-3 days)
         if (daysTotal <= 3) {
-            // Distribute all topics over the available core days, minus revision day if possible
             const rapidDist = distributeTopics(topics, daysTotal > 1 ? daysTotal - 1 : 1);
-            
             for (let i = 1; i <= daysTotal; i++) {
                 if (i === daysTotal) {
                     plan.push({
-                        dayLabel: `Day ${i} (Final Day)`,
-                        phase: "Revision",
-                        title: `High-Yield Review`,
-                        description: `Review all formulas, definitions, and chapter summaries. Get a full night's sleep to optimize recall.`,
-                        topics: topics.slice(0, 3).concat(topics.length > 3 ? ["...and other key areas"] : []) // show a summary
+                        dayLabel: `Day 0${i} / FINAL`,
+                        phase: "Mock / Review",
+                        title: "HIGH-YIELD OVERRIDE",
+                        description: "Scan primary data nodes. Ensure sleep cycle optimization.",
+                        topics: topics.slice(0, 3).concat(topics.length > 3 ? ["...[DATA TRUNCATED]"] : [])
                     });
                 } else {
                     plan.push({
-                        dayLabel: `Day ${i}`,
-                        phase: "Core",
-                        title: `Intensive Cram Session`,
-                        description: `Focus intensely on the most heavily weighted topics. Build quick mind maps to aid retention.`,
+                        dayLabel: `Day 0${i}`,
+                        phase: "Data Acquisition",
+                        title: "RAPID CRAM INJECTION",
+                        description: "High-density data ingestion. Focus on highest weighted algorithms.",
                         topics: rapidDist[(i-1)] || []
                     });
                 }
@@ -204,53 +273,48 @@ document.addEventListener('DOMContentLoaded', () => {
             return plan;
         }
 
-        // Standard timeline (4+ days)
-        let currentDay = 1;
-        
-        // 1. Core Phase
+        let currDay = 1;
         for (let i = 0; i < coreDays; i++) {
             plan.push({
-                dayLabel: `Day ${currentDay}`,
-                phase: "Core",
-                title: `Concept Deep Dive`,
-                description: `Thoroughly study these topics from your syllabus. Create comprehensive digital or handwritten notes.`,
-                topics: coreTopicsDistribution[i] || []
+                dayLabel: `Day ${currDay.toString().padStart(2, '0')}`,
+                phase: "Data Acquisition",
+                title: "DEEP CONCEPT SCAN",
+                description: "Establish neural pathways for core concepts. Log detailed entries.",
+                topics: coreTopics[i] || []
             });
-            currentDay++;
+            currDay++;
         }
         
-        // 2. Practice Phase
         for (let i = 0; i < practiceDays; i++) {
             plan.push({
-                dayLabel: `Day ${currentDay}`,
-                phase: "Practice",
-                title: `Active Problem Solving`,
-                description: `Shift from reading to active recall. Solve past papers and specific questions related to these topics.`,
-                topics: practiceTopicsDistribution[i] || []
+                dayLabel: `Day ${currDay.toString().padStart(2, '0')}`,
+                phase: "Execution Sim",
+                title: "ACTIVE RECALL PROTOCOL",
+                description: "Execute past simulation parameters. Identify logic faults.",
+                topics: practiceTopics[i] || []
             });
-            currentDay++;
+            currDay++;
         }
         
-        // 3. Revision Phase
         for (let i = 0; i < revisionDays; i++) {
-            if (currentDay === daysTotal) {
+            if (currDay === daysTotal) {
                 plan.push({
-                    dayLabel: `Day ${currentDay}`,
-                    phase: "Revision",
-                    title: `The Day Before`,
-                    description: `Light review mode. Skim through your summaries. Try not to learn anything drastically new today to prevent panic.`,
+                    dayLabel: `Day ${currDay.toString().padStart(2, '0')}`,
+                    phase: "Mock / Review",
+                    title: "SYSTEMS CHECK",
+                    description: "Light data parsing only. Avoid large new data packets to prevent buffer overflow.",
                     topics: []
                 });
             } else {
                 plan.push({
-                    dayLabel: `Day ${currentDay}`,
-                    phase: "Revision",
-                    title: `Mock Testing Iteration`,
-                    description: `Take a full-length mock paper strictly under timed exam conditions to test stamina and time management.`,
-                    topics: ["Mixed Syllabus Coverage"]
+                    dayLabel: `Day ${currDay.toString().padStart(2, '0')}`,
+                    phase: "Mock / Review",
+                    title: "STRESS TEST",
+                    description: "Run full simulated environment strictly under timer constraints.",
+                    topics: ["Mixed Protocol Coverage"]
                 });
             }
-            currentDay++;
+            currDay++;
         }
 
         return plan;

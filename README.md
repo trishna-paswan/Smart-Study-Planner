@@ -92,7 +92,7 @@ Built as part of the **Build with AI Bootcamp**, with guidance from Google Devel
 
 ---
 
-## 📬 Contact & Connect
+## 📬  Contact & Connect
 
 Feel free to reach out or connect with me for collaboration, projects, or opportunities! 🚀
 
